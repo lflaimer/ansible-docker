@@ -1,0 +1,43 @@
+---
+- name: Ensure dependencies for apt over HTTPS are installed
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - lsb-release
+    state: present
+    update_cache: yes
+
+- name: Add Docker GPG key
+  ansible.builtin.apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+
+- name: Add Docker apt repository (stable channel)
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_facts.lsb.codename }} stable"
+    state: present
+    filename: docker
+    update_cache: yes
+
+- name: Install Docker Engine (+ optional Compose)
+  ansible.builtin.apt:
+    name: >-
+      {{
+        [
+          'docker-ce',
+          'docker-ce-cli',
+          'containerd.io'
+        ]
+        + (docker_install_compose | ternary([docker_compose_pkg], []))
+      }}
+    state: present
+    update_cache: yes
+
+- name: Ensure Docker service is enabled and running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
